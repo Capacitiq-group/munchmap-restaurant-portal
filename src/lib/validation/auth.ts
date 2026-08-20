@@ -75,11 +75,17 @@ export const resetPasswordSchema = z
 
 export const mfaCodeInputSchema = z.object({ code: mfaCodeSchema });
 
+export const mfaSetupConfirmSchema = z.object({
+  handle: z.string().min(1),
+  code: mfaCodeSchema,
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type MfaCodeInput = z.infer<typeof mfaCodeInputSchema>;
+export type MfaSetupConfirmInput = z.infer<typeof mfaSetupConfirmSchema>;
 
 /** Flattens a Zod error into the shape the auth forms render. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
