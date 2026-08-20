@@ -21,6 +21,7 @@ import { Route as AppOrdersRouteImport } from './routes/app.orders'
 import { Route as AppReviewsRouteImport } from './routes/app.reviews'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AuthIndexRouteImport } from './routes/auth.index'
+import { Route as AuthLoginRouteImport } from './routes/auth.login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/app/orders': typeof AppOrdersRoute
   '/app/reviews': typeof AppReviewsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/auth/login': typeof AuthLoginRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
 }
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/app/orders': typeof AppOrdersRoute
   '/app/reviews': typeof AppReviewsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/auth/login': typeof AuthLoginRoute
   '/app': typeof AppIndexRoute
   '/auth': typeof AuthIndexRoute
 }
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/app/orders': typeof AppOrdersRoute
   '/app/reviews': typeof AppReviewsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/auth/login': typeof AuthLoginRoute
   '/app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
 }
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/app/orders'
     | '/app/reviews'
     | '/app/settings'
+    | '/auth/login'
     | '/app/'
     | '/auth/'
   fileRoutesByTo: FileRoutesByTo
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/app/orders'
     | '/app/reviews'
     | '/app/settings'
+    | '/auth/login'
     | '/app'
     | '/auth'
   id:
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/app/orders'
     | '/app/reviews'
     | '/app/settings'
+    | '/auth/login'
     | '/app/'
     | '/auth/'
   fileRoutesById: FileRoutesById
@@ -259,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
@@ -287,10 +306,12 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 
