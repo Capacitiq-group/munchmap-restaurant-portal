@@ -36,3 +36,8 @@ export function failure(code: AuthErrorCode, retryAfterSeconds?: number): Action
 export function failureWithMessage(code: AuthErrorCode, message: string): ActionFailure {
   return { ok: false, code, message };
 }
+
+/** A validation failure carrying per-field messages for the form to render. */
+export function invalidInput(fields: Record<string, string>): ActionFailure {
+  return { ...failure("invalid_input"), fields };
+}
