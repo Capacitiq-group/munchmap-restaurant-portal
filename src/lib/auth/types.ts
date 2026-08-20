@@ -76,11 +76,14 @@ export type ActionFailure = {
   /** Already written for end users. Never contains backend detail. */
   message: string;
   retryAfterSeconds?: number;
+  /** Field name -> message, for forms. Only set for invalid_input. */
+  fields?: Record<string, string>;
 };
 
-export type ActionSuccess<TData> = { ok: true } & TData;
+export type ActionSuccess<TData extends object = object> = { ok: true } & TData;
 
-export type ActionResult<TData = Record<string, never>> = ActionSuccess<TData> | ActionFailure;
+export type ActionResult<TData extends object = object> = ActionSuccess<TData> | ActionFailure;
+
 
 export type SecurityActivityEntry = {
   id: string;
