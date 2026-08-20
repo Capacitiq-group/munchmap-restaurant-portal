@@ -7,10 +7,10 @@
 /*
  * MunchMap Restaurant Portal — design token system.
  *
- * PLACEHOLDER PALETTE: the approved MunchMap brand palette has not been
- * supplied yet. The colours below are deliberately neutral so they can be
- * replaced in one place (the :root / .dark blocks) once the palette arrives.
- * No component may hardcode a colour value.
+ * Approved brand palette: Dark Forest Green #0C453C (primary),
+ * Marigold #F69913 (accent), Pumpkin Orange #E96212 (secondary emphasis),
+ * Burnt Red-Orange #E03F14 (danger). Light surfaces use a warm off-white,
+ * never pure white. All values live here only — no component hardcodes colour.
  */
 
 @theme inline {
@@ -92,59 +92,59 @@
   --shadow-1: 0 1px 2px 0 oklch(0 0 0 / 6%);
   --shadow-2: 0 8px 24px -8px oklch(0 0 0 / 18%);
 
-  /* colours — placeholder neutral palette */
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.19 0.01 260);
-  --surface: oklch(1 0 0);
-  --surface-elevated: oklch(1 0 0);
-  --primary: oklch(0.28 0.02 260);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.003 260);
-  --secondary-foreground: oklch(0.28 0.02 260);
-  --muted: oklch(0.96 0.003 260);
-  --muted-foreground: oklch(0.53 0.015 260);
-  --accent: oklch(0.945 0.004 260);
-  --accent-foreground: oklch(0.24 0.02 260);
-  --success: oklch(0.56 0.13 152);
-  --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.72 0.15 75);
-  --warning-foreground: oklch(0.22 0.03 75);
-  --danger: oklch(0.55 0.2 27);
-  --danger-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0.005 260);
-  --input: oklch(0.9 0.005 260);
-  --focus: oklch(0.5 0.03 260);
-  --sidebar: oklch(0.975 0.002 260);
-  --sidebar-foreground: oklch(0.24 0.015 260);
+  /* colours — MunchMap brand palette (light) */
+  --background: oklch(0.977 0.01 87.5);
+  --foreground: oklch(0.233 0.008 169.6);
+  --surface: oklch(0.988 0.007 87.5);
+  --surface-elevated: oklch(0.996 0.004 87.5);
+  --primary: oklch(0.353 0.058 179.5);
+  --primary-foreground: oklch(0.977 0.01 87.5);
+  --secondary: oklch(0.658 0.185 44.2);
+  --secondary-foreground: oklch(0.988 0.007 87.5);
+  --muted: oklch(0.945 0.014 86.8);
+  --muted-foreground: oklch(0.48 0.02 170);
+  --accent: oklch(0.761 0.165 66.6);
+  --accent-foreground: oklch(0.233 0.02 66.6);
+  --success: oklch(0.52 0.09 165);
+  --success-foreground: oklch(0.988 0.007 87.5);
+  --warning: oklch(0.761 0.165 66.6);
+  --warning-foreground: oklch(0.233 0.02 66.6);
+  --danger: oklch(0.603 0.204 34.5);
+  --danger-foreground: oklch(0.988 0.007 87.5);
+  --border: oklch(0.905 0.016 86.8);
+  --input: oklch(0.905 0.016 86.8);
+  --focus: oklch(0.353 0.058 179.5);
+  --sidebar: oklch(0.959 0.013 86.8);
+  --sidebar-foreground: oklch(0.233 0.008 169.6);
 }
 
 .dark {
   --shadow-1: 0 1px 2px 0 oklch(0 0 0 / 40%);
   --shadow-2: 0 8px 24px -8px oklch(0 0 0 / 60%);
 
-  --background: oklch(0.17 0.01 260);
-  --foreground: oklch(0.97 0.003 260);
-  --surface: oklch(0.21 0.012 260);
-  --surface-elevated: oklch(0.25 0.014 260);
-  --primary: oklch(0.93 0.005 260);
-  --primary-foreground: oklch(0.2 0.015 260);
-  --secondary: oklch(0.27 0.014 260);
-  --secondary-foreground: oklch(0.97 0.003 260);
-  --muted: oklch(0.27 0.014 260);
-  --muted-foreground: oklch(0.72 0.02 260);
-  --accent: oklch(0.29 0.016 260);
-  --accent-foreground: oklch(0.97 0.003 260);
-  --success: oklch(0.65 0.13 152);
-  --success-foreground: oklch(0.17 0.02 152);
-  --warning: oklch(0.78 0.14 75);
-  --warning-foreground: oklch(0.2 0.03 75);
-  --danger: oklch(0.65 0.18 27);
-  --danger-foreground: oklch(0.16 0.02 27);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --focus: oklch(0.7 0.02 260);
-  --sidebar: oklch(0.19 0.012 260);
-  --sidebar-foreground: oklch(0.95 0.003 260);
+  --background: oklch(0.19 0.012 175);
+  --foreground: oklch(0.96 0.008 87.5);
+  --surface: oklch(0.233 0.014 175);
+  --surface-elevated: oklch(0.27 0.016 175);
+  --primary: oklch(0.52 0.075 179.5);
+  --primary-foreground: oklch(0.977 0.01 87.5);
+  --secondary: oklch(0.658 0.185 44.2);
+  --secondary-foreground: oklch(0.19 0.012 175);
+  --muted: oklch(0.28 0.014 175);
+  --muted-foreground: oklch(0.74 0.014 87.5);
+  --accent: oklch(0.761 0.165 66.6);
+  --accent-foreground: oklch(0.2 0.02 66.6);
+  --success: oklch(0.64 0.11 165);
+  --success-foreground: oklch(0.19 0.012 175);
+  --warning: oklch(0.78 0.15 66.6);
+  --warning-foreground: oklch(0.2 0.02 66.6);
+  --danger: oklch(0.66 0.19 34.5);
+  --danger-foreground: oklch(0.19 0.012 175);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --focus: oklch(0.761 0.165 66.6);
+  --sidebar: oklch(0.21 0.013 175);
+  --sidebar-foreground: oklch(0.95 0.008 87.5);
 }
 
 @layer base {
