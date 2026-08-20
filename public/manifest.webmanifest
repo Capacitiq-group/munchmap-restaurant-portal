@@ -1,0 +1,22 @@
+{
+  "name": "MunchMap for restaurants",
+  "short_name": "MunchMap",
+  "description": "Manage your restaurant listing, menu, orders and billing on MunchMap.",
+  "id": "/app/dashboard",
+  "start_url": "/app/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0C453C",
+  "background_color": "#FAF7F0",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
