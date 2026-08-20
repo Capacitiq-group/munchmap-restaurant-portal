@@ -1,43 +1,98 @@
-import type { ActionFailure, AuthErrorCode } from "./types";
+import { z } from "zod";
 
 /**
- * Every message a user can see during authentication.
+ * Shared authentication validation.
  *
- * Backend errors are never shown directly. They are mapped to one of these
- * plain English messages so that no internal detail, field name or account
- * existence is leaked.
+ * The same schemas run in the browser (so people see problems immediately)
+ * and inside every server function (so the browser is never trusted).
+ * PocketBase applies its own rules on top of this, and stays authoritative.
  */
-export const AUTH_MESSAGES: Record<AuthErrorCode, string> = {
-  invalid_input: "Check the highlighted fields and try again.",
-  invalid_credentials: "Your email or password is incorrect.",
-  not_a_restaurant_account: "This account cannot use the restaurant portal.",
-  email_already_registered:
-    "That email address already has an account. Sign in instead, or reset your password.",
-  email_not_verified: "Confirm your email address before you sign in.",
-  mfa_code_invalid: "That code is incorrect. Check your authenticator app and try again.",
-  mfa_challenge_expired: "That sign in attempt timed out. Sign in again to continue.",
-  mfa_not_enrolled: "Set up your authenticator app before you use this.",
-  reset_token_invalid: "This reset link is no longer valid. Ask for a new one.",
-  verification_token_invalid: "This confirmation link is no longer valid. Ask for a new one.",
-  rate_limited: "Too many attempts. Please wait a moment and try again.",
-  not_signed_in: "Your session has expired. Sign in again to continue.",
-  forbidden: "You do not have access to this restaurant.",
-  backend_unavailable: "We could not reach the MunchMap service. Check your connection and try again.",
-  not_configured: "The restaurant portal is not fully set up yet. Contact MunchMap support.",
-  unexpected: "Something went wrong on our side. Please try again.",
-};
 
-export function failure(code: AuthErrorCode, retryAfterSeconds?: number): ActionFailure {
-  const base: ActionFailure = { ok: false, code, message: AUTH_MESSAGES[code] };
-  return retryAfterSeconds === undefined ? base : { ...base, retryAfterSeconds };
-}
+/** Shown to the user verbatim so the requirements are never a guess. */
+export const PASSWORD_RULES_TEXT = "Use at least 10 characters, including a number and a letter.";
 
-/** Overrides the standard copy while keeping the machine readable code. */
-export function failureWithMessage(code: AuthErrorCode, message: string): ActionFailure {
-  return { ok: false, code, message };
-}
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(1, { message: "Enter your email address." })
+  .max(255, { message: "That email address is too long." })
+  .email({ message: "Enter a valid email address, for example name@restaurant.co.za." });
 
-/** A validation failure carrying per-field messages for the form to render. */
-export function invalidInput(fields: Record<string, string>): ActionFailure {
-  return { ...failure("invalid_input"), fields };
+export const passwordSchema = z
+  .string()
+  .min(10, { message: PASSWORD_RULES_TEXT })
+  .max(200, { message: "That password is too long." })
+  .refine((value) => /[0-9]/.test(value) && /[a-zA-Z]/.test(value), {
+    message: PASSWORD_RULES_TEXT,
+  });
+
+export const mfaCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{6}$/, { message: "Enter the 6 digit code from your authenticator app." });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  // Login only checks that something was typed. Telling a person their own
+  // existing password is "too weak" while signing in is confusing and can hint
+  // at how accounts are stored.
+  password: z.string().min(1, { message: "Enter your password." }).max(200),
+});
+
+export const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { message: "Enter your full name." })
+      .max(120, { message: "That name is too long." }),
+    restaurantName: z
+      .string()
+      .trim()
+      .min(2, { message: "Enter the restaurant name." })
+      .max(160, { message: "That restaurant name is too long." }),
+    email: emailSchema,
+    password: passwordSchema,
+    passwordConfirm: z.string(),
+  })
+  .refine((data) => data.password === data.passwordConfirm, {
+    path: ["passwordConfirm"],
+    message: "Both passwords must match.",
+  });
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1),
+    password: passwordSchema,
+    passwordConfirm: z.string(),
+  })
+  .refine((data) => data.password === data.passwordConfirm, {
+    path: ["passwordConfirm"],
+    message: "Both passwords must match.",
+  });
+
+export const mfaCodeInputSchema = z.object({ code: mfaCodeSchema });
+
+export const mfaSetupConfirmSchema = z.object({
+  handle: z.string().min(1),
+  code: mfaCodeSchema,
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type MfaCodeInput = z.infer<typeof mfaCodeInputSchema>;
+export type MfaSetupConfirmInput = z.infer<typeof mfaSetupConfirmSchema>;
+
+/** Flattens a Zod error into the shape the auth forms render. */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = issue.path[0];
+    if (typeof key === "string" && !result[key]) result[key] = issue.message;
+  }
+  return result;
 }
