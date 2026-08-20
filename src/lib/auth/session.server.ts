@@ -1,54 +1,118 @@
-import { Secret, TOTP } from "otpauth";
+import { useSession } from "@tanstack/react-start/server";
+
+import { getSessionSecret, isProduction } from "@/lib/server/env.server";
 
 /**
- * Time based one time passwords for standard authenticator apps
- * (Google Authenticator, Microsoft Authenticator, 1Password, Aegis, and any
- * other RFC 6238 compatible app).
+ * The portal session.
  *
- * PocketBase 0.28 does not provide authenticator app MFA of its own, so the
- * verification happens here, on the server, and the portal only releases the
- * PocketBase session token after a code has been verified. Secrets are stored
- * encrypted (see crypto.server.ts) and never leave the server except as the
- * one time enrolment URI shown during setup.
+ * The PocketBase authentication token never reaches browser JavaScript. It is
+ * kept inside an encrypted, HttpOnly, SameSite=Lax cookie that only the Nitro
+ * server can open. The browser therefore holds an opaque string it cannot read
+ * and cannot copy into localStorage.
+ *
+ * Two shapes are stored in the same cookie:
+ *
+ *  - `auth`    a completed sign in. Only written after the password AND, when
+ *              enrolled, the authenticator code have been accepted.
+ *  - `pending` an in-progress authenticator challenge. It holds the PocketBase
+ *              token, but the rest of the application refuses to use a pending
+ *              session, so the token is not usable until MFA succeeds.
  */
 
-const ISSUER = "MunchMap";
-const DIGITS = 6;
-const PERIOD_SECONDS = 30;
-/** Accepts the previous and next step so slight clock drift still works. */
-const VALIDATION_WINDOW = 1;
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
+export const MFA_CHALLENGE_SECONDS = 5 * 60;
 
-export function createTotpSecret(): string {
-  return new Secret({ size: 20 }).base32;
+export type AuthenticatedSession = {
+  token: string;
+  userId: string;
+  /** Epoch ms. Used for absolute expiry independent of the cookie. */
+  expiresAt: number;
+};
+
+export type PendingMfaSession = {
+  token: string;
+  userId: string;
+  email: string;
+  expiresAt: number;
+};
+
+export type PortalSessionData = {
+  auth?: AuthenticatedSession | undefined;
+  pending?: PendingMfaSession | undefined;
+};
+
+function sessionConfig() {
+  return {
+    name: "munchmap_portal",
+    password: getSessionSecret(),
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: isProduction(),
+      path: "/",
+    },
+  };
 }
 
-function totpFor(secretBase32: string, accountLabel: string): TOTP {
-  return new TOTP({
-    issuer: ISSUER,
-    label: accountLabel,
-    algorithm: "SHA1",
-    digits: DIGITS,
-    period: PERIOD_SECONDS,
-    secret: Secret.fromBase32(secretBase32),
+export async function readPortalSession(): Promise<PortalSessionData> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  return session.data ?? {};
+}
+
+/**
+ * Returns the completed sign in, or undefined when there is none or it has
+ * passed its absolute expiry. An expired session is cleared immediately so a
+ * stale cookie cannot be replayed.
+ */
+export async function readAuthenticatedSession(): Promise<AuthenticatedSession | undefined> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  const auth = session.data?.auth;
+  if (!auth) return undefined;
+  if (auth.expiresAt <= Date.now()) {
+    await session.clear();
+    return undefined;
+  }
+  return auth;
+}
+
+export async function readPendingMfa(): Promise<PendingMfaSession | undefined> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  const pending = session.data?.pending;
+  if (!pending) return undefined;
+  if (pending.expiresAt <= Date.now()) {
+    await session.update({ pending: undefined });
+    return undefined;
+  }
+  return pending;
+}
+
+export async function startMfaChallenge(input: {
+  token: string;
+  userId: string;
+  email: string;
+}): Promise<number> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  const expiresAt = Date.now() + MFA_CHALLENGE_SECONDS * 1000;
+  await session.update({
+    auth: undefined,
+    pending: { ...input, expiresAt },
+  });
+  return MFA_CHALLENGE_SECONDS;
+}
+
+export async function completeSignIn(input: { token: string; userId: string }): Promise<void> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  await session.update({
+    pending: undefined,
+    auth: {
+      ...input,
+      expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
+    },
   });
 }
 
-/** The otpauth:// URI that authenticator apps read from a QR code. */
-export function buildEnrolmentUri(secretBase32: string, accountLabel: string): string {
-  return totpFor(secretBase32, accountLabel).toString();
+export async function endSession(): Promise<void> {
+  const session = await useSession<PortalSessionData>(sessionConfig());
+  await session.clear();
 }
-
-export function verifyTotpCode(
-  secretBase32: string,
-  accountLabel: string,
-  code: string,
-): boolean {
-  const delta = totpFor(secretBase32, accountLabel).validate({
-    token: code,
-    window: VALIDATION_WINDOW,
-  });
-  return delta !== null;
-}
-
-export const TOTP_PERIOD_SECONDS = PERIOD_SECONDS;
-export const TOTP_DIGITS = DIGITS;
