@@ -1,0 +1,89 @@
+[
+  {
+    "id": "pb_users_auth",
+    "name": "users",
+    "type": "auth",
+    "system": false,
+    "listRule": "id = @request.auth.id",
+    "viewRule": "id = @request.auth.id",
+    "createRule": "",
+    "updateRule": "id = @request.auth.id",
+    "deleteRule": null,
+    "fields": [
+      { "name": "name", "type": "text", "required": false, "max": 120 },
+      {
+        "name": "account_type",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": ["customer", "restaurant", "staff"]
+      },
+      { "name": "phone", "type": "text", "required": false, "max": 32 },
+      { "name": "avatar", "type": "file", "required": false, "maxSelect": 1, "maxSize": 5242880 }
+    ],
+    "indexes": [],
+    "_comment": "Shared identity across the Public Website, Customer Ordering Portal and Restaurant Portal. One users collection only — account_type distinguishes the frontends."
+  },
+  {
+    "id": "pb_restaurants",
+    "name": "restaurants",
+    "type": "base",
+    "listRule": "@request.auth.id != '' && members.user ?= @request.auth.id",
+    "viewRule": "@request.auth.id != '' && members.user ?= @request.auth.id",
+    "createRule": null,
+    "updateRule": "@request.auth.id != '' && members.user ?= @request.auth.id && members.role ?= 'owner'",
+    "deleteRule": null,
+    "fields": [
+      { "name": "name", "type": "text", "required": true, "max": 160 },
+      { "name": "slug", "type": "text", "required": true, "max": 160 },
+      {
+        "name": "status",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": ["draft", "pending_review", "active", "suspended"]
+      }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX idx_restaurants_slug ON restaurants (slug)"],
+    "_comment": "Minimum foundational record. Menus, orders, reviews, billing and documents are added in later build phases as separate collections referencing this one."
+  },
+  {
+    "id": "pb_restaurant_members",
+    "name": "restaurant_members",
+    "type": "base",
+    "listRule": "@request.auth.id != '' && user = @request.auth.id",
+    "viewRule": "@request.auth.id != '' && user = @request.auth.id",
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "restaurant",
+        "type": "relation",
+        "required": true,
+        "collectionId": "pb_restaurants",
+        "maxSelect": 1,
+        "cascadeDelete": true
+      },
+      {
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "collectionId": "pb_users_auth",
+        "maxSelect": 1,
+        "cascadeDelete": true
+      },
+      {
+        "name": "role",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": ["owner", "manager", "staff"]
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_restaurant_members_unique ON restaurant_members (restaurant, user)"
+    ],
+    "_comment": "Access control link table. Roles are never stored on users or restaurants directly."
+  }
+]
