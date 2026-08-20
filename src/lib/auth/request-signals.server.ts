@@ -1,54 +1,67 @@
-import { Secret, TOTP } from "otpauth";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
+
+import { hashValue } from "./crypto.server";
 
 /**
- * Time based one time passwords for standard authenticator apps
- * (Google Authenticator, Microsoft Authenticator, 1Password, Aegis, and any
- * other RFC 6238 compatible app).
+ * Signals taken from the incoming request, used to spot a sign in from a
+ * device we have not seen on this account before.
  *
- * PocketBase 0.28 does not provide authenticator app MFA of its own, so the
- * verification happens here, on the server, and the portal only releases the
- * PocketBase session token after a code has been verified. Secrets are stored
- * encrypted (see crypto.server.ts) and never leave the server except as the
- * one time enrolment URI shown during setup.
+ * Raw IP addresses are never stored. They are salted and hashed, so the
+ * history can answer "same device as last time?" without keeping a log of
+ * where people live. An IP address is treated as a hint, never as proof of
+ * location.
  */
 
-const ISSUER = "MunchMap";
-const DIGITS = 6;
-const PERIOD_SECONDS = 30;
-/** Accepts the previous and next step so slight clock drift still works. */
-const VALIDATION_WINDOW = 1;
+export type RequestSignals = {
+  /** Hash of the user agent + coarse platform. */
+  deviceHash: string;
+  /** Hash of the client IP address. */
+  ipHash: string;
+  /** Human readable summary, for example "Chrome on Android". */
+  deviceSummary: string;
+  /** Best-effort, clearly approximate. Empty when nothing is known. */
+  approximateLocation: string;
+};
 
-export function createTotpSecret(): string {
-  return new Secret({ size: 20 }).base32;
+function summariseUserAgent(userAgent: string): string {
+  if (!userAgent) return "Unknown device";
+  const browser = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /OPR\//.test(userAgent)
+      ? "Opera"
+      : /Chrome\//.test(userAgent)
+        ? "Chrome"
+        : /Firefox\//.test(userAgent)
+          ? "Firefox"
+          : /Safari\//.test(userAgent)
+            ? "Safari"
+            : "Unknown browser";
+  const platform = /Android/.test(userAgent)
+    ? "Android"
+    : /iPhone|iPad|iOS/.test(userAgent)
+      ? "iOS"
+      : /Windows/.test(userAgent)
+        ? "Windows"
+        : /Mac OS X/.test(userAgent)
+          ? "macOS"
+          : /Linux/.test(userAgent)
+            ? "Linux"
+            : "Unknown system";
+  return `${browser} on ${platform}`;
 }
 
-function totpFor(secretBase32: string, accountLabel: string): TOTP {
-  return new TOTP({
-    issuer: ISSUER,
-    label: accountLabel,
-    algorithm: "SHA1",
-    digits: DIGITS,
-    period: PERIOD_SECONDS,
-    secret: Secret.fromBase32(secretBase32),
-  });
-}
+export function collectRequestSignals(): RequestSignals {
+  const userAgent = getRequestHeader("user-agent") ?? "";
+  const ip = getRequestIP({ xForwardedFor: true }) ?? "";
+  // Set by common reverse proxies and CDNs. Absent on most deployments, which
+  // is fine: the field is optional and clearly described as approximate.
+  const country =
+    getRequestHeader("cf-ipcountry") ?? getRequestHeader("x-vercel-ip-country") ?? "";
 
-/** The otpauth:// URI that authenticator apps read from a QR code. */
-export function buildEnrolmentUri(secretBase32: string, accountLabel: string): string {
-  return totpFor(secretBase32, accountLabel).toString();
+  return {
+    deviceHash: hashValue(summariseUserAgent(userAgent) + "|" + userAgent.slice(0, 200)),
+    ipHash: ip ? hashValue(ip) : hashValue("unknown-ip"),
+    deviceSummary: summariseUserAgent(userAgent),
+    approximateLocation: country ? `Approximately ${country}` : "Location not known",
+  };
 }
-
-export function verifyTotpCode(
-  secretBase32: string,
-  accountLabel: string,
-  code: string,
-): boolean {
-  const delta = totpFor(secretBase32, accountLabel).validate({
-    token: code,
-    window: VALIDATION_WINDOW,
-  });
-  return delta !== null;
-}
-
-export const TOTP_PERIOD_SECONDS = PERIOD_SECONDS;
-export const TOTP_DIGITS = DIGITS;
