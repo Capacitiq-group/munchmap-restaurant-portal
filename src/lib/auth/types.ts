@@ -87,7 +87,14 @@ export type ActionResult<TData extends object = object> = ActionSuccess<TData> |
 
 export type SecurityActivityEntry = {
   id: string;
-  event: "sign_in" | "sign_out" | "mfa_enabled" | "mfa_replaced" | "password_reset";
+  event:
+    | "sign_in"
+    | "sign_out"
+    | "failed_sign_in"
+    | "mfa_challenge"
+    | "mfa_enabled"
+    | "mfa_replaced"
+    | "password_reset";
   occurredAt: string;
   device: string;
   approximateLocation: string;
