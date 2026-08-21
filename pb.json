@@ -10,19 +10,39 @@
     "updateRule": "id = @request.auth.id",
     "deleteRule": null,
     "fields": [
-      { "name": "name", "type": "text", "required": false, "max": 120 },
+      {
+        "name": "name",
+        "type": "text",
+        "required": false,
+        "max": 120
+      },
       {
         "name": "account_type",
         "type": "select",
         "required": true,
         "maxSelect": 1,
-        "values": ["customer", "restaurant", "staff"]
+        "values": [
+          "customer",
+          "restaurant",
+          "staff"
+        ]
       },
-      { "name": "phone", "type": "text", "required": false, "max": 32 },
-      { "name": "avatar", "type": "file", "required": false, "maxSelect": 1, "maxSize": 5242880 }
+      {
+        "name": "phone",
+        "type": "text",
+        "required": false,
+        "max": 32
+      },
+      {
+        "name": "avatar",
+        "type": "file",
+        "required": false,
+        "maxSelect": 1,
+        "maxSize": 5242880
+      }
     ],
     "indexes": [],
-    "_comment": "Shared identity across the Public Website, Customer Ordering Portal and Restaurant Portal. One users collection only — account_type distinguishes the frontends."
+    "_comment": "Shared identity across the Public Website, Customer Ordering Portal and Restaurant Portal. One users collection only \u2014 account_type distinguishes the frontends."
   },
   {
     "id": "pb_restaurants",
@@ -34,17 +54,34 @@
     "updateRule": "@request.auth.id != '' && members.user ?= @request.auth.id && members.role ?= 'owner'",
     "deleteRule": null,
     "fields": [
-      { "name": "name", "type": "text", "required": true, "max": 160 },
-      { "name": "slug", "type": "text", "required": true, "max": 160 },
+      {
+        "name": "name",
+        "type": "text",
+        "required": true,
+        "max": 160
+      },
+      {
+        "name": "slug",
+        "type": "text",
+        "required": true,
+        "max": 160
+      },
       {
         "name": "status",
         "type": "select",
         "required": true,
         "maxSelect": 1,
-        "values": ["draft", "pending_review", "active", "suspended"]
+        "values": [
+          "draft",
+          "pending_review",
+          "active",
+          "suspended"
+        ]
       }
     ],
-    "indexes": ["CREATE UNIQUE INDEX idx_restaurants_slug ON restaurants (slug)"],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_restaurants_slug ON restaurants (slug)"
+    ],
     "_comment": "Minimum foundational record. Menus, orders, reviews, billing and documents are added in later build phases as separate collections referencing this one."
   },
   {
@@ -78,12 +115,132 @@
         "type": "select",
         "required": true,
         "maxSelect": 1,
-        "values": ["owner", "manager", "staff"]
+        "values": [
+          "owner",
+          "manager",
+          "staff"
+        ]
       }
     ],
     "indexes": [
       "CREATE UNIQUE INDEX idx_restaurant_members_unique ON restaurant_members (restaurant, user)"
     ],
     "_comment": "Access control link table. Roles are never stored on users or restaurants directly."
+  },
+  {
+    "id": "pb_restaurant_mfa",
+    "name": "restaurant_mfa",
+    "type": "base",
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "collectionId": "pb_users_auth",
+        "maxSelect": 1,
+        "cascadeDelete": true
+      },
+      {
+        "name": "secret_encrypted",
+        "type": "text",
+        "required": true,
+        "max": 500
+      },
+      {
+        "name": "active",
+        "type": "bool",
+        "required": false
+      },
+      {
+        "name": "confirmed_at",
+        "type": "text",
+        "required": false,
+        "max": 40
+      },
+      {
+        "name": "last_used_at",
+        "type": "text",
+        "required": false,
+        "max": 40
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_restaurant_mfa_user ON restaurant_mfa (user)"
+    ],
+    "_comment": "Authenticator (TOTP) enrolment. Every API rule is null, so no signed-in browser can list, view, create, update or delete a row: only the Nitro server's superuser client touches this collection. secret_encrypted holds an AES-256-GCM payload encrypted with MFA_ENCRYPTION_KEY, which lives only on the server, so a database dump alone does not yield working secrets."
+  },
+  {
+    "id": "pb_auth_login_events",
+    "name": "auth_login_events",
+    "type": "base",
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "collectionId": "pb_users_auth",
+        "maxSelect": 1,
+        "cascadeDelete": true
+      },
+      {
+        "name": "event",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "sign_in",
+          "sign_out",
+          "mfa_challenge",
+          "mfa_enabled",
+          "mfa_replaced",
+          "password_reset",
+          "failed_sign_in"
+        ]
+      },
+      {
+        "name": "device_hash",
+        "type": "text",
+        "required": false,
+        "max": 80
+      },
+      {
+        "name": "ip_hash",
+        "type": "text",
+        "required": false,
+        "max": 80
+      },
+      {
+        "name": "device_summary",
+        "type": "text",
+        "required": false,
+        "max": 120
+      },
+      {
+        "name": "approximate_location",
+        "type": "text",
+        "required": false,
+        "max": 120
+      },
+      {
+        "name": "unfamiliar",
+        "type": "bool",
+        "required": false
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX idx_auth_login_events_user ON auth_login_events (user)",
+      "CREATE INDEX idx_auth_login_events_device ON auth_login_events (user, device_hash)"
+    ],
+    "_comment": "Security audit trail. Rules are all null so restaurant users can neither read nor alter their own history; the portal reads it back through the server only, for the security panel. Device and IP values are salted SHA-256 hashes, never raw addresses, and no password, token or authenticator secret is ever written here."
   }
 ]
