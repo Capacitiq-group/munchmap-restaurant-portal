@@ -20,6 +20,7 @@ export type RateLimitAction =
   | "register"
   | "forgot_password"
   | "password_reset"
+  | "password_change"
   | "verification_resend"
   | "mfa_verify"
   | "mfa_setup";
@@ -31,6 +32,7 @@ const LIMITS: Record<RateLimitAction, Limit> = {
   register: { max: 5, windowMs: 60 * 60 * 1000 },
   forgot_password: { max: 5, windowMs: 30 * 60 * 1000 },
   password_reset: { max: 10, windowMs: 30 * 60 * 1000 },
+  password_change: { max: 6, windowMs: 30 * 60 * 1000 },
   verification_resend: { max: 3, windowMs: 15 * 60 * 1000 },
   mfa_verify: { max: 8, windowMs: 5 * 60 * 1000 },
   mfa_setup: { max: 8, windowMs: 10 * 60 * 1000 },
