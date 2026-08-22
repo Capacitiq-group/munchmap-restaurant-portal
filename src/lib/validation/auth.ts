@@ -73,6 +73,21 @@ export const resetPasswordSchema = z
     message: "Both passwords must match.",
   });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { message: "Enter your current password." }).max(200),
+    password: passwordSchema,
+    passwordConfirm: z.string(),
+  })
+  .refine((data) => data.password === data.passwordConfirm, {
+    path: ["passwordConfirm"],
+    message: "Both passwords must match.",
+  })
+  .refine((data) => data.password !== data.currentPassword, {
+    path: ["password"],
+    message: "Choose a new password you have not used here.",
+  });
+
 export const mfaCodeInputSchema = z.object({ code: mfaCodeSchema });
 
 export const mfaSetupConfirmSchema = z.object({
@@ -84,6 +99,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type MfaCodeInput = z.infer<typeof mfaCodeInputSchema>;
 export type MfaSetupConfirmInput = z.infer<typeof mfaSetupConfirmSchema>;
 
