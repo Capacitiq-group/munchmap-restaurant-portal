@@ -92,8 +92,10 @@ export type SecurityActivityEntry = {
     | "sign_out"
     | "failed_sign_in"
     | "mfa_challenge"
+    | "mfa_failed"
     | "mfa_enabled"
     | "mfa_replaced"
+    | "password_change"
     | "password_reset";
   occurredAt: string;
   device: string;
